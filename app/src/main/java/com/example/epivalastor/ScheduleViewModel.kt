@@ -31,11 +31,17 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
     init {
         // Synchro automatique à l'ouverture de l'app
         syncSchedule()
+        // Annuaire Zeus (profs, classes, salles) : chargé tout de suite, mis à jour au plus toutes les 12 h
+        viewModelScope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ZeusDirectory.load(application) }
+            ZeusDirectory.sync(application)
+        }
     }
 
     fun addLink(url: String, name: String, colorArgb: Int) {
         viewModelScope.launch {
             repository.addLink(url.trim(), name.trim(), colorArgb)
+            LinksProvider.notifyValaWake(getApplication())
             syncSchedule(force = true)
         }
     }
@@ -43,6 +49,7 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
     fun updateLink(oldLink: IcsLinkEntity, updatedLink: IcsLinkEntity) {
         viewModelScope.launch {
             repository.updateLink(oldLink, updatedLink.copy(url = updatedLink.url.trim(), name = updatedLink.name.trim()))
+            LinksProvider.notifyValaWake(getApplication())
             syncSchedule(force = true)
         }
     }
@@ -50,8 +57,13 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
     fun removeLink(link: IcsLinkEntity) {
         viewModelScope.launch {
             repository.removeLink(link)
+            LinksProvider.notifyValaWake(getApplication())
             CourseNotifier.update(getApplication())
         }
+    }
+
+    fun syncDirectory() {
+        viewModelScope.launch { ZeusDirectory.sync(getApplication(), force = true) }
     }
 
     fun markChangesSeen() {

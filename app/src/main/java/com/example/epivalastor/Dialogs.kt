@@ -208,6 +208,20 @@ fun CourseDetailsDialog(course: CourseEntity, nowEpoch: Long, agendaColors: Map<
                     Text(course.location)
                     Spacer(modifier = Modifier.height(8.dp))
                 }
+                // Prof(s) et classes présentes, retrouvés dans les agendas Zeus des profs et des salles
+                val teachers = courseTeachers(course)
+                if (teachers.isNotEmpty()) {
+                    Text("Enseignant${if (teachers.size > 1) "s" else ""} :", fontWeight = FontWeight.Bold)
+                    // Un prof par ligne
+                    teachers.forEach { Text("• $it") }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                val groups = courseGroups(course)
+                if (groups.isNotEmpty()) {
+                    Text("Avec les classes :", fontWeight = FontWeight.Bold)
+                    Text(groups.joinToString("  ·  "))
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 if (cleanDesc.isNotBlank()) {
                     Text("Description :", fontWeight = FontWeight.Bold)
                     Text(cleanDesc, style = MaterialTheme.typography.bodySmall)

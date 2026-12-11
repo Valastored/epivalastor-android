@@ -83,14 +83,14 @@ class NextCourseWidget : AppWidgetProvider() {
 
         private fun hhmm(epoch: Long) = Instant.ofEpochSecond(epoch).atZone(PARIS_ZONE).format(HOUR_FMT)
 
-        private fun buildContent(courses: List<CourseEntity>, now: Long): Content {
+        private fun buildContent(context: Context, courses: List<CourseEntity>, now: Long): Content {
             val current = courses.firstOrNull { now >= it.startTimeEpoch && now < it.endTimeEpoch }
             val shown = current ?: courses.firstOrNull { it.startTimeEpoch > now }
                 ?: return Content(0xFF9C27B0.toInt(), "EPIVALASTOR", "Aucun cours à venir", "", "",
                     false, null, null, "", null)
 
             val exam = isExam(shown)
-            val color = if (exam) 0xFFD32F2F.toInt() else shown.colorArgb
+            val color = if (exam) 0xFFD32F2F.toInt() else DayColors.displayColor(context, shown)
             val location = if (shown.location.isBlank() || shown.location == "Non spécifié") "" else "📍 ${shown.location}"
             val today = LocalDate.now(PARIS_ZONE)
             val shownDate = courseDate(shown)
@@ -234,7 +234,7 @@ class NextCourseWidget : AppWidgetProvider() {
             val widgetIds = ids(context)
             if (widgetIds.isEmpty()) return
             val manager = AppWidgetManager.getInstance(context)
-            val content = buildContent(courses, now)
+            val content = buildContent(context, courses, now)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 // Android 12+ : le lanceur choisit lui-même la bonne mise en page selon la taille

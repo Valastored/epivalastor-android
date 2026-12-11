@@ -102,7 +102,7 @@ fun SettingsScreen(
             when (current) {
                 SettingsPage.MAIN -> MainSettingsPage(viewModel, settings) { page = it }
                 SettingsPage.APPEARANCE -> AppearancePage(settings)
-                SettingsPage.CALENDARS -> CalendarsPage(viewModel)
+                SettingsPage.CALENDARS -> CalendarsPage(viewModel, settings)
                 SettingsPage.NOTIFICATIONS -> NotificationsPage(settings)
                 SettingsPage.HIDDEN -> HiddenSubjectsPage(settings)
                 SettingsPage.SYNC -> SyncPage(viewModel)
@@ -217,24 +217,94 @@ private fun AppearancePage(settings: AppSettings) {
         }
         item { RadioRow("Semaine", "Une page par semaine, un bloc par jour", settings.viewMode == "week") { settings.viewMode = "week" } }
         item { RadioRow("Jour", "Une page par jour", settings.viewMode == "day") { settings.viewMode = "day" } }
+
+        item { SectionTitle("Couleurs des cours") }
+        item {
+            SwitchRow("Une couleur par jour", "Sinon, chaque cours prend la couleur de son agenda", settings.colorByDay) {
+                settings.colorByDay = it
+            }
+        }
+        if (settings.colorByDay) {
+            items(7) { day -> DayColorRow(day, settings) }
+            item {
+                TextButton(onClick = { settings.resetDayColors() }, modifier = Modifier.padding(start = 8.dp)) {
+                    Text("Couleurs par défaut")
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+    }
+}
+
+/** Un jour de la semaine et sa couleur : toucher la pastille pour la changer. */
+@Composable
+private fun DayColorRow(day: Int, settings: AppSettings) {
+    var picking by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(DayColors.DAY_NAMES[day]) },
+        trailingContent = {
+            Box(Modifier.size(30.dp).clip(CircleShape).background(Color(settings.dayColors[day])))
+        },
+        modifier = Modifier.clickable { picking = true }
+    )
+    if (picking) {
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text("Couleur du ${DayColors.DAY_NAMES[day].lowercase()}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DayColors.PALETTE.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            row.forEach { argb ->
+                                val selected = settings.dayColors[day] == argb
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape).background(Color(argb))
+                                        .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                                        .clickable { settings.setDayColor(day, argb); picking = false }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text("Fermer") } }
+        )
     }
 }
 
 // ---------------- Agendas ----------------
 
 @Composable
-private fun CalendarsPage(viewModel: ScheduleViewModel) {
+private fun CalendarsPage(viewModel: ScheduleViewModel, settings: AppSettings) {
     val links by viewModel.links.collectAsState(initial = emptyList())
     var newLinkUrl by remember { mutableStateOf("") }
     var newLinkName by remember { mutableStateOf("") }
     val availableColors = listOf(Color(0xFFEA4335), Color(0xFF4285F4), Color(0xFFFF9800), Color(0xFF34A853), Color(0xFF9C27B0), Color(0xFF00ACC1))
     var selectedColor by remember { mutableStateOf(availableColors[0]) }
     var linkBeingEdited by remember { mutableStateOf<IcsLinkEntity?>(null) }
+    val context = LocalContext.current
+    // Jeton Zeus (tiré d'un lien existant) : permet de choisir les emplois du temps comme sur Zeus
+    val zeusToken = remember(links) { ZeusDirectory.savedToken(context, links.map { it.url }) }
+    var showPicker by remember { mutableStateOf(false) }
+    var manualLink by remember { mutableStateOf(false) }
 
     fun resetForm() {
         linkBeingEdited = null
         newLinkName = ""
         newLinkUrl = ""
+        manualLink = false
+    }
+
+    if (showPicker && zeusToken != null) {
+        ZeusPickerDialog(
+            token = zeusToken,
+            onPick = { choice ->
+                showPicker = false
+                newLinkUrl = choice.url
+                if (newLinkName.isBlank() || linkBeingEdited == null) newLinkName = choice.name
+            },
+            onDismiss = { showPicker = false }
+        )
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -250,11 +320,35 @@ private fun CalendarsPage(viewModel: ScheduleViewModel) {
                 label = { Text("Nom (ex: EPITA, GDG)") },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), singleLine = true
             )
-            OutlinedTextField(
-                value = newLinkUrl, onValueChange = { newLinkUrl = it },
-                label = { Text("Coller le lien ICS") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true
-            )
+            if (zeusToken != null && !manualLink) {
+                // Choix comme sur Zeus : classe, prof ou salle
+                OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Search, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (newLinkUrl.isBlank()) "Choisir une classe, un prof ou une salle"
+                        else "Emploi du temps choisi : ${newLinkName.ifBlank { "?" }} (changer)",
+                        maxLines = 1
+                    )
+                }
+                TextButton(onClick = { manualLink = true }) { Text("Autre agenda : coller un lien ICS") }
+            } else {
+                OutlinedTextField(
+                    value = newLinkUrl, onValueChange = { newLinkUrl = it },
+                    label = { Text("Coller le lien ICS") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                if (zeusToken == null) {
+                    Text(
+                        "Colle une première fois un lien ICS de Zeus (« Générer un lien ICS ») : ensuite tu pourras choisir directement les classes, profs et salles.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                } else {
+                    TextButton(onClick = { manualLink = false }) { Text("Choisir dans Zeus plutôt") }
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Text("Couleur de l'agenda :", style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -282,6 +376,11 @@ private fun CalendarsPage(viewModel: ScheduleViewModel) {
                         enabled = formValid,
                         onClick = {
                             linkBeingEdited?.let { edited ->
+                                // Renommage d'un agenda désactivé : il reste désactivé
+                                val newName = newLinkName.trim()
+                                if (edited.name in settings.disabledAgendas && newName != edited.name) {
+                                    settings.disabledAgendas = settings.disabledAgendas - edited.name + newName
+                                }
                                 viewModel.updateLink(edited, edited.copy(name = newLinkName, url = newLinkUrl, colorArgb = selectedColor.toArgb()))
                             }
                             resetForm()
@@ -308,11 +407,24 @@ private fun CalendarsPage(viewModel: ScheduleViewModel) {
         }
 
         items(links, key = { it.id }) { link ->
+            val active = link.name !in settings.disabledAgendas
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(Color(link.colorArgb)))
+                // Activer / désactiver l'agenda (désactivé = caché du planning, du widget et des notifications)
+                Switch(
+                    checked = active,
+                    onCheckedChange = { on ->
+                        settings.disabledAgendas = if (on) settings.disabledAgendas - link.name else settings.disabledAgendas + link.name
+                    },
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(Color(link.colorArgb).copy(alpha = if (active) 1f else 0.35f)))
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(link.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        link.name + if (active) "" else " (désactivé)",
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (active) 1f else 0.5f)
+                    )
                     Text(link.url, style = MaterialTheme.typography.bodySmall, maxLines = 1,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                 }

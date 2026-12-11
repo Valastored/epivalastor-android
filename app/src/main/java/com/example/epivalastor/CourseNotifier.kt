@@ -83,6 +83,7 @@ object CourseNotifier {
         try {
             val prefs = context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
             val hidden = prefs.getStringSet(AppSettings.KEY_HIDDEN, emptySet()) ?: emptySet()
+            val disabled = prefs.getStringSet(AppSettings.KEY_DISABLED, emptySet()) ?: emptySet()
             val ongoingOn = prefs.getBoolean(AppSettings.KEY_ONGOING, true)
             val liveUpdateOn = prefs.getBoolean(AppSettings.KEY_LIVE_UPDATE, true)
             val upcomingOn = prefs.getBoolean(AppSettings.KEY_UPCOMING, true)
@@ -95,6 +96,7 @@ object CourseNotifier {
 
             val courses = AppDatabase.getDatabase(context).courseDao()
                 .getCoursesEndingAfterSync(now)
+                .filter { it.icsName !in disabled } // agendas désactivés : cachés partout
                 .distinctBy { it.title to it.startTimeEpoch } // même cours présent dans 2 agendas
                 .filter { it.title !in hidden }
                 .filterNot { isHoliday(it) } // pas de rappel ni de widget pour un férié / des vacances
@@ -247,7 +249,7 @@ object CourseNotifier {
         val style = Notification.ProgressStyle()
             .setStyledByProgress(true)
             .setProgressSegments(
-                listOf(Notification.ProgressStyle.Segment(totalMinutes).setColor(course.colorArgb))
+                listOf(Notification.ProgressStyle.Segment(totalMinutes).setColor(DayColors.displayColor(context, course)))
             )
             .setProgress(elapsedMinutes)
 
@@ -348,9 +350,10 @@ object ChangeNotifier {
         val prefs = context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(AppSettings.KEY_CHANGES, true)) return
         val hidden = prefs.getStringSet(AppSettings.KEY_HIDDEN, emptySet()) ?: emptySet()
+        val disabled = prefs.getStringSet(AppSettings.KEY_DISABLED, emptySet()) ?: emptySet()
 
         val relevant = changes
-            .filter { it.title !in hidden }
+            .filter { it.title !in hidden && it.icsName !in disabled }
             .distinctBy { listOf(it.changeType, it.title, it.oldStartEpoch, it.newStartEpoch) }
             .sortedBy { it.newStartEpoch ?: it.oldStartEpoch }
         if (relevant.isEmpty()) return

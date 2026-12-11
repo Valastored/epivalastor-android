@@ -14,7 +14,7 @@
 
 ## ⬇️ Télécharger
 
-**[📥 EpiValastor.apk](https://github.com/Valastored/epivalastor-android/raw/main/download/EpiValastor.apk)** — Android 8.0 ou plus récent · version **2.0**
+**[📥 EpiValastor.apk](https://github.com/Valastored/epivalastor-android/raw/main/download/EpiValastor.apk)** — Android 8.0 ou plus récent · version **2.6**
 
 Ouvre ce lien **depuis ton téléphone** : le téléchargement démarre directement.
 
@@ -41,6 +41,8 @@ Sur **[Zeus](https://zeus.ionis-it.com)** (EPITA / IONIS) :
 3. Sélectionne tes groupes **un par un** (ta promo, ton groupe de TP, tes options…).
 4. Copie le lien généré (`https://zeus.ionis-it.com/api/group/…/ics/…`) et colle-le dans l'app.
 
+Une fois ce premier lien ajouté, les agendas suivants se choisissent directement dans l'app, comme sur Zeus (onglets Classes / Profs / Salles, ouvert sur ING1 PARIS).
+
 Astuce : ajoute `?startDate=2026-08-15` à la fin du lien pour récupérer aussi les cours déjà passés.
 Tu peux ajouter **plusieurs liens** dans l'app (un par groupe ou par agenda), chacun avec sa couleur.
 
@@ -66,6 +68,10 @@ Tu peux ajouter **plusieurs liens** dans l'app (un par groupe ou par agenda), ch
 - **Partage / enregistrement en image** d'un jour ou d'une semaine.
 - **Raccourcis** (appui long sur l'icône) : Aujourd'hui, Rechercher, Synchroniser, Statistiques.
 - Thème **Système / Clair / Sombre**, matières masquables, plusieurs agendas avec couleurs, réglages en plusieurs pages.
+- **Couleurs par jour de la semaine** (réglables) et **interrupteur par agenda** pour masquer un emploi du temps partout.
+- **Profs et autres classes** de chaque cours, retrouvés grâce aux réservations Zeus des salles et des profs.
+- **Salles libres** : rangées par lieu (Voltaire, Pasteur, Paritalie, Villejuif, La Défense, puis les campus en région), avec l'heure jusqu'à laquelle chaque salle est libre.
+- **Lien avec [ValaWake](https://github.com/Valastored/valawake-android)** : le réveil peut reprendre les agendas activés et les matières masquées d'EpiValastor.
 
 ---
 
@@ -94,7 +100,11 @@ Pour un APK : **Build › Generate Signed App Bundle / APK › APK** (avec ta pr
 | `SettingsScreen.kt`, `AppSettings.kt` | Réglages en plusieurs pages |
 | `SearchScreen.kt`, `StatsScreen.kt`, `MiniCalendar.kt`, `Dialogs.kt` | Recherche, statistiques, mini-calendrier, détails / changements |
 | `PlanningShare.kt` | Image d'un jour ou d'une semaine (partage / galerie) |
-| `CourseUtils.kt` | Détection examens / fériés, recherche, formats |
+| `CourseUtils.kt` | Détection examens / fériés, recherche, formats, couleurs par jour |
+| `ZeusDirectory.kt`, `assets/zeus_*` | Annuaire Zeus (salles, profs, groupes) et calcul des salles libres |
+| `ZeusPicker.kt` | Choix d'un agenda comme sur Zeus (classes, profs, salles) |
+| `FreeRoomsScreen.kt` | Écran « Salles libres » et menu de choix du lieu |
+| `LinksProvider.kt` | Partage des agendas et matières masquées avec ValaWake |
 
 ---
 

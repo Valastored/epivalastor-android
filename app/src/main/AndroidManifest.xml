@@ -79,6 +79,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Emplois du temps partagés avec ValaWake -->
+        <provider
+            android:name=".LinksProvider"
+            android:authorities="com.example.epivalastor.links"
+            android:exported="true" />
     </application>
 
 </manifest>

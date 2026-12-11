@@ -332,27 +332,30 @@ fun DayBlock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = date.format(DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)).replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isToday) accentColor else MaterialTheme.colorScheme.onSurface
-                    )
-                    if (hoursStr.isNotEmpty()) {
-                        Text(
-                            text = "  ·  $hoursStr",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                    }
-                }
+                // Nom du jour seul sur sa ligne, horaires sur la ligne de la date (plus de retour à la ligne bancal)
+                Text(
+                    text = date.format(DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)).replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isToday) accentColor else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
                 Text(
                     text = date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.FRANCE)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    maxLines = 1
                 )
+                if (hoursStr.isNotEmpty()) {
+                    Text(
+                        text = "🕘 $hoursStr",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
             if (isToday) {
                 Surface(shape = RoundedCornerShape(50), color = accentColor) {
@@ -599,15 +602,14 @@ fun StylishCourseCard(course: CourseEntity, nowEpoch: Long, onClick: () -> Unit)
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    val infoText = buildString {
-                        if (truncatedLocation.isNotBlank() && truncatedLocation != "Non spécifié") append("📍 $truncatedLocation")
-                        if (teacher.isNotBlank()) {
-                            if (isNotEmpty()) append("  |  ")
-                            append("👤 $teacher")
-                        }
+                    // Salle et prof(s) chacun sur sa ligne, coupés comme la salle s'ils sont trop longs
+                    val infoColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    if (truncatedLocation.isNotBlank() && truncatedLocation != "Non spécifié") {
+                        Text(text = "📍 $truncatedLocation", style = MaterialTheme.typography.bodySmall, color = infoColor, maxLines = 1)
                     }
-                    if (infoText.isNotBlank()) {
-                        Text(text = infoText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
+                    if (teacher.isNotBlank()) {
+                        val shortTeacher = if (teacher.length > maxLength) teacher.take(maxLength).trimEnd(',', ' ') + "..." else teacher
+                        Text(text = "👤 $shortTeacher", style = MaterialTheme.typography.bodySmall, color = infoColor, maxLines = 1)
                     }
                 }
             }

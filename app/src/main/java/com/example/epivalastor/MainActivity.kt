@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -211,16 +212,26 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
     val buttonBgColor = if (darkTheme) Color(0xFFD0BCFF) else Color(0xFF9C27B0)
     val buttonTextColor = if (darkTheme) Color(0xFF381E72) else Color.White
 
-    val uniqueCourses = remember(courses) {
-        courses.groupBy { it.title to it.startTimeEpoch }.map { (_, group) ->
+    // Agendas désactivés : cachés partout (ils restent synchronisés)
+    val disabledAgendas = settings.disabledAgendas
+    val uniqueCourses = remember(courses, disabledAgendas) {
+        courses.filter { it.icsName !in disabledAgendas }.groupBy { it.title to it.startTimeEpoch }.map { (_, group) ->
             if (group.size == 1) group.first()
             else group.first().copy(icsName = group.map { it.icsName }.distinct().joinToString(" & "))
         }
     }
     val hiddenSubjects = settings.hiddenSubjects
-    val visibleCourses = remember(uniqueCourses, hiddenSubjects) {
+    val baseVisibleCourses = remember(uniqueCourses, hiddenSubjects) {
         uniqueCourses.filter { it.title !in hiddenSubjects }
     }
+    // Couleur selon le jour de la semaine (réglage Apparence)
+    val colorByDay = settings.colorByDay
+    val dayColors = settings.dayColors
+    val visibleCourses = remember(baseVisibleCourses, colorByDay, dayColors) {
+        if (!colorByDay) baseVisibleCourses
+        else baseVisibleCourses.map { it.copy(colorArgb = dayColors[courseDate(it).dayOfWeek.value - 1]) }
+    }
+    var showFreeRooms by remember { mutableStateOf(false) }
 
     val pullToRefreshState = rememberPullToRefreshState()
     if (pullToRefreshState.isRefreshing) {
@@ -330,6 +341,11 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                         onClick = { showMenu = false; showCalendar = true }
                     )
                     DropdownMenuItem(
+                        text = { Text("Salles libres") },
+                        leadingIcon = { Icon(Icons.Default.MeetingRoom, contentDescription = null) },
+                        onClick = { showMenu = false; showFreeRooms = true }
+                    )
+                    DropdownMenuItem(
                         text = { Text("Statistiques") },
                         leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
                         onClick = { showMenu = false; showStats = true }
@@ -413,7 +429,11 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
         }
 
         if (showStats) {
-            StatsScreen(courses = visibleCourses, nowEpoch = nowEpoch, onClose = { showStats = false })
+            StatsScreen(courses = baseVisibleCourses, nowEpoch = nowEpoch, onClose = { showStats = false })
+        }
+
+        if (showFreeRooms) {
+            FreeRoomsScreen(accentColor = buttonBgColor, onClose = { showFreeRooms = false })
         }
 
         // Écran de réglages plein écran, par-dessus le planning

@@ -24,7 +24,7 @@ class AppSettings(context: Context) {
     private val _hiddenSubjects = mutableStateOf(prefs.getStringSet(KEY_HIDDEN, emptySet())?.toSet() ?: emptySet())
     var hiddenSubjects: Set<String>
         get() = _hiddenSubjects.value
-        set(v) { _hiddenSubjects.value = v; prefs.edit().putStringSet(KEY_HIDDEN, v).apply(); notifChanged() }
+        set(v) { _hiddenSubjects.value = v; prefs.edit().putStringSet(KEY_HIDDEN, v).apply(); notifChanged(); LinksProvider.notifyValaWake(appContext) }
 
     private val _ongoingNotif = mutableStateOf(prefs.getBoolean(KEY_ONGOING, true))
     var ongoingNotif: Boolean
@@ -61,6 +61,33 @@ class AppSettings(context: Context) {
         get() = _nextBanner.value
         set(v) { _nextBanner.value = v; prefs.edit().putBoolean(KEY_NEXT_BANNER, v).apply() }
 
+    // Couleur des cours selon le jour de la semaine (au lieu de la couleur de l'agenda)
+    private val _colorByDay = mutableStateOf(prefs.getBoolean(KEY_COLOR_BY_DAY, true))
+    var colorByDay: Boolean
+        get() = _colorByDay.value
+        set(v) { _colorByDay.value = v; prefs.edit().putBoolean(KEY_COLOR_BY_DAY, v).apply(); notifChanged() }
+
+    private val _dayColors = mutableStateOf(DayColors.load(prefs))
+    /** 7 couleurs, lundi → dimanche. */
+    val dayColors: List<Int> get() = _dayColors.value
+    fun setDayColor(dayIndex: Int, argb: Int) {
+        val list = _dayColors.value.toMutableList().also { it[dayIndex] = argb }
+        _dayColors.value = list
+        DayColors.save(prefs, list)
+        notifChanged()
+    }
+    fun resetDayColors() {
+        _dayColors.value = DayColors.DEFAULTS
+        DayColors.save(prefs, DayColors.DEFAULTS)
+        notifChanged()
+    }
+
+    // Agendas désactivés (cachés partout, mais toujours synchronisés pour les réactiver d'un coup)
+    private val _disabledAgendas = mutableStateOf(prefs.getStringSet(KEY_DISABLED, emptySet())?.toSet() ?: emptySet())
+    var disabledAgendas: Set<String>
+        get() = _disabledAgendas.value
+        set(v) { _disabledAgendas.value = v; prefs.edit().putStringSet(KEY_DISABLED, v).apply(); notifChanged(); LinksProvider.notifyValaWake(appContext) }
+
     private fun notifChanged() = CourseNotifier.update(appContext)
 
     companion object {
@@ -75,6 +102,9 @@ class AppSettings(context: Context) {
         const val KEY_EXAM = "enable_exam_notif"
         const val KEY_REMINDER_MIN = "reminder_minutes"
         const val KEY_NEXT_BANNER = "show_next_banner"
+        const val KEY_COLOR_BY_DAY = "color_by_day"
+        const val KEY_DAY_COLORS = "day_colors"
+        const val KEY_DISABLED = "disabled_agendas"
         val REMINDER_CHOICES = listOf(5, 10, 15, 30, 60)
         const val KEY_LAST_SYNC = "last_sync_epoch"
 
