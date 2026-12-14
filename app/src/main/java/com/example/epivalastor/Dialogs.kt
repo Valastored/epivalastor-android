@@ -65,8 +65,8 @@ fun ChangesDialog(
                         val isNew = change.id in unseenAtOpen
                         val (label, labelColor) = when (change.changeType) {
                             ChangeEntity.ADDED -> "🆕 Ajouté" to Color(0xFF34A853)
-                            ChangeEntity.REMOVED -> "❌ Annulé" to Color(0xFFEA4335)
-                            else -> "✏️ Modifié" to Color(0xFFFF9800)
+                            ChangeEntity.REMOVED -> "Annulé" to Color(0xFFEA4335)
+                            else -> "Modifié" to Color(0xFFFF9800)
                         }
 
                         Card(
@@ -104,11 +104,11 @@ fun ChangesDialog(
 
                                 when (change.changeType) {
                                     ChangeEntity.ADDED -> Text(
-                                        "📅 ${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)} | 📍 ${change.newLocation ?: ""}",
+                                        "${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)} · ${change.newLocation ?: ""}",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     ChangeEntity.REMOVED -> Text(
-                                        "📅 ${fmt(change.oldStartEpoch)} – ${fmtTime(change.oldEndEpoch)} | 📍 ${change.oldLocation ?: ""}",
+                                        "${fmt(change.oldStartEpoch)} – ${fmtTime(change.oldEndEpoch)} · ${change.oldLocation ?: ""}",
                                         style = MaterialTheme.typography.bodySmall,
                                         textDecoration = TextDecoration.LineThrough
                                     )
@@ -116,21 +116,21 @@ fun ChangesDialog(
                                         val timeChanged = change.oldStartEpoch != change.newStartEpoch || change.oldEndEpoch != change.newEndEpoch
                                         if (timeChanged) {
                                             Text(
-                                                "📅 ${fmt(change.oldStartEpoch)} – ${fmtTime(change.oldEndEpoch)}",
+                                                "${fmt(change.oldStartEpoch)} – ${fmtTime(change.oldEndEpoch)}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 textDecoration = TextDecoration.LineThrough
                                             )
                                             Text(
-                                                "➡️ ${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)}",
+                                                "→ ${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         } else {
-                                            Text("📅 ${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)}", style = MaterialTheme.typography.bodySmall)
+                                            Text("${fmt(change.newStartEpoch)} – ${fmtTime(change.newEndEpoch)}", style = MaterialTheme.typography.bodySmall)
                                         }
                                         if (change.oldLocation != change.newLocation) {
                                             Text(
-                                                "📍 ${change.oldLocation ?: "?"} ➡️ ${change.newLocation ?: "?"}",
+                                                "Salle : ${change.oldLocation ?: "?"} → ${change.newLocation ?: "?"}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -198,9 +198,9 @@ fun CourseDetailsDialog(course: CourseEntity, nowEpoch: Long, agendaColors: Map<
                 Text("Heure : $timeStr", fontWeight = FontWeight.SemiBold)
                 when {
                     isOngoing(course, nowEpoch) ->
-                        Text("🔴 En cours · reste ${formatRemaining(course.endTimeEpoch - nowEpoch)}", color = Color.Red, fontWeight = FontWeight.Bold)
+                        Text("En cours · reste ${formatRemaining(course.endTimeEpoch - nowEpoch)}", color = Color.Red, fontWeight = FontWeight.Bold)
                     course.startTimeEpoch > nowEpoch && course.startTimeEpoch - nowEpoch < 24 * 3600 ->
-                        Text("⏳ Commence dans ${formatRemaining(course.startTimeEpoch - nowEpoch)}", fontWeight = FontWeight.SemiBold)
+                        Text("Commence dans ${formatRemaining(course.startTimeEpoch - nowEpoch)}", fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (course.location.isNotBlank()) {

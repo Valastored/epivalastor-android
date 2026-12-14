@@ -52,6 +52,7 @@ enum class SettingsPage(val title: String) {
     CALENDARS("Agendas"),
     NOTIFICATIONS("Notifications"),
     HIDDEN("Matières masquées"),
+    FEATURES("Fonctions"),
     SYNC("Synchronisation"),
     ABOUT("À propos")
 }
@@ -105,6 +106,7 @@ fun SettingsScreen(
                 SettingsPage.CALENDARS -> CalendarsPage(viewModel, settings)
                 SettingsPage.NOTIFICATIONS -> NotificationsPage(settings)
                 SettingsPage.HIDDEN -> HiddenSubjectsPage(settings)
+                SettingsPage.FEATURES -> FeaturesPage(settings)
                 SettingsPage.SYNC -> SyncPage(viewModel)
                 SettingsPage.ABOUT -> AboutPage()
             }
@@ -186,11 +188,75 @@ private fun MainSettingsPage(viewModel: ScheduleViewModel, settings: AppSettings
                 if (hiddenCount == 0) "Aucune" else "$hiddenCount matière${if (hiddenCount > 1) "s" else ""}") { onOpen(SettingsPage.HIDDEN) }
         }
         item {
+            val hidden = Feature.entries.count { !settings.isEnabled(it) }
+            SettingsEntry(Icons.Default.Tune, "Fonctions",
+                if (hidden == 0) "Tout est affiché" else "$hidden fonction${if (hidden > 1) "s" else ""} cachée${if (hidden > 1) "s" else ""}") { onOpen(SettingsPage.FEATURES) }
+        }
+        item {
             SettingsEntry(Icons.Default.Sync, "Synchronisation",
                 "Automatique chaque jour vers 6h") { onOpen(SettingsPage.SYNC) }
         }
         item {
             SettingsEntry(Icons.Default.Info, "À propos", "EpiValastor, par Valastor") { onOpen(SettingsPage.ABOUT) }
+        }
+    }
+}
+
+// ---------------- Fonctions ----------------
+
+fun featureIcon(f: Feature): ImageVector = when (f) {
+    Feature.FREE_ROOMS -> Icons.Default.MeetingRoom
+    Feature.FRIENDS -> Icons.Default.Group
+    Feature.STATS -> Icons.Default.BarChart
+    Feature.SEARCH -> Icons.Default.Search
+    Feature.CALENDAR -> Icons.Default.CalendarMonth
+    Feature.SHARE -> Icons.Default.Share
+}
+
+@Composable
+private fun FeatureRow(icon: ImageVector, title: String, desc: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        leadingContent = { Icon(icon, contentDescription = null, tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline) },
+        headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
+        supportingContent = { Text(desc) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        modifier = Modifier.clickable { onChange(!checked) }
+    )
+}
+
+@Composable
+private fun FeaturesPage(settings: AppSettings) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item {
+            Text(
+                "Cache ce qui ne te sert pas. Une fonction cachée disparaît du menu, rien n'est supprimé.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+        item { SectionTitle("Menu") }
+        items(Feature.entries.toList()) { f ->
+            FeatureRow(featureIcon(f), f.title, f.desc, settings.isEnabled(f)) { settings.setEnabled(f, it) }
+        }
+        item { SectionTitle("Affichage") }
+        item {
+            FeatureRow(Icons.Default.Palette, "Couleurs par jour", "Chaque jour de la semaine a sa couleur", settings.colorByDay) { settings.colorByDay = it }
+        }
+        item {
+            FeatureRow(Icons.Default.Notifications, "Cours en cours", "Notification avec le temps restant", settings.ongoingNotif) { settings.ongoingNotif = it }
+        }
+        item {
+            val allShown = settings.hiddenFeatures.isEmpty() && settings.colorByDay && settings.ongoingNotif
+            TextButton(
+                onClick = { settings.hiddenFeatures = emptySet(); settings.colorByDay = true; settings.ongoingNotif = true },
+                enabled = !allShown,
+                modifier = Modifier.fillMaxWidth().padding(16.dp)
+            ) {
+                Icon(Icons.Default.Visibility, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Tout réafficher")
+            }
         }
     }
 }

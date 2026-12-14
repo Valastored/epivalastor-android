@@ -88,6 +88,16 @@ class AppSettings(context: Context) {
         get() = _disabledAgendas.value
         set(v) { _disabledAgendas.value = v; prefs.edit().putStringSet(KEY_DISABLED, v).apply(); notifChanged(); LinksProvider.notifyValaWake(appContext) }
 
+    // Fonctions masquées par l'utilisateur (page Réglages > Fonctions). Rien n'est supprimé, juste caché.
+    private val _hiddenFeatures = mutableStateOf(prefs.getStringSet(KEY_HIDDEN_FEATURES, emptySet())?.toSet() ?: emptySet())
+    var hiddenFeatures: Set<String>
+        get() = _hiddenFeatures.value
+        set(v) { _hiddenFeatures.value = v; prefs.edit().putStringSet(KEY_HIDDEN_FEATURES, v).apply() }
+    fun isEnabled(f: Feature) = f.key !in hiddenFeatures
+    fun setEnabled(f: Feature, on: Boolean) {
+        hiddenFeatures = if (on) hiddenFeatures - f.key else hiddenFeatures + f.key
+    }
+
     private fun notifChanged() = CourseNotifier.update(appContext)
 
     companion object {
@@ -105,6 +115,7 @@ class AppSettings(context: Context) {
         const val KEY_COLOR_BY_DAY = "color_by_day"
         const val KEY_DAY_COLORS = "day_colors"
         const val KEY_DISABLED = "disabled_agendas"
+        const val KEY_HIDDEN_FEATURES = "hidden_features"
         val REMINDER_CHOICES = listOf(5, 10, 15, 30, 60)
         const val KEY_LAST_SYNC = "last_sync_epoch"
 
@@ -112,4 +123,14 @@ class AppSettings(context: Context) {
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
     }
+}
+
+/** Fonctions qu'on peut cacher du menu. */
+enum class Feature(val key: String, val title: String, val desc: String) {
+    FREE_ROOMS("free_rooms", "Salles libres", "Trouver une salle vide maintenant"),
+    FRIENDS("friends", "Mes potes", "Voir où sont tes potes et vos créneaux communs"),
+    STATS("stats", "Statistiques", "Heures de cours par matière"),
+    SEARCH("search", "Recherche", "Chercher un cours, une salle, un prof"),
+    CALENDAR("calendar", "Mini-calendrier", "Sauter directement à une date"),
+    SHARE("share", "Partager le planning", "Image du jour ou de la semaine")
 }

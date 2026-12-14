@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,7 +92,7 @@ suspend fun centerItem(listState: LazyListState, index: Int) {
 data class JumpRequest(val date: LocalDate, val nonce: Long = System.nanoTime())
 
 @Composable
-private fun onAccentColor(): Color = if (LocalIsDark.current) Color(0xFF381E72) else Color.White
+internal fun onAccentColor(): Color = if (LocalIsDark.current) Color(0xFF381E72) else Color.White
 
 // ---------------- Vue semaine ----------------
 
@@ -202,19 +204,13 @@ fun WeekViewPager(
             }
         }
 
-        FloatingActionButton(
-            onClick = {
-                val target = targetWeek()
-                if (target != null) coroutineScope.launch {
-                    pagerState.animateScrollToPage(weekKeys.indexOf(target))
-                    // Puis glisse jusqu'à aujourd'hui (ou le prochain jour de cours de la semaine)
-                    dayScroll = JumpRequest(if (today.isAfter(target)) today else target)
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = accentColor
-        ) {
-            Icon(Icons.Default.Today, contentDescription = "Retour à la semaine actuelle", tint = onAccentColor())
+        TodayFab(accentColor, "Retour à la semaine actuelle", Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+            val target = targetWeek()
+            if (target != null) coroutineScope.launch {
+                pagerState.animateScrollToPage(weekKeys.indexOf(target))
+                // Puis glisse jusqu'à aujourd'hui (ou le prochain jour de cours de la semaine)
+                dayScroll = JumpRequest(if (today.isAfter(target)) today else target)
+            }
         }
     }
 }
@@ -269,15 +265,9 @@ fun DayViewPager(
             }
         }
 
-        FloatingActionButton(
-            onClick = {
-                val idx = allDays.indexOfFirst { !it.isBefore(today) }
-                if (idx != -1) coroutineScope.launch { pagerState.animateScrollToPage(idx) }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = accentColor
-        ) {
-            Icon(Icons.Default.Today, contentDescription = "Retour à aujourd'hui", tint = onAccentColor())
+        TodayFab(accentColor, "Retour à aujourd'hui", Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+            val idx = allDays.indexOfFirst { !it.isBefore(today) }
+            if (idx != -1) coroutineScope.launch { pagerState.animateScrollToPage(idx) }
         }
     }
 }
@@ -348,7 +338,7 @@ fun DayBlock(
                 )
                 if (hoursStr.isNotEmpty()) {
                     Text(
-                        text = "🕘 $hoursStr",
+                        text = hoursStr,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
@@ -384,7 +374,7 @@ fun DayBlock(
             if (realCourses.any { isExam(it) }) {
                 Surface(shape = RoundedCornerShape(50), color = EXAM_RED) {
                     Text(
-                        "📝 Examen",
+                        "Examen",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -537,7 +527,7 @@ fun StylishCourseCard(course: CourseEntity, nowEpoch: Long, onClick: () -> Unit)
                     shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(vertical = 14.dp, horizontal = 4.dp),
+                        modifier = Modifier.fillMaxHeight().padding(vertical = 14.dp, horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
@@ -578,7 +568,7 @@ fun StylishCourseCard(course: CourseEntity, nowEpoch: Long, onClick: () -> Unit)
                         if (exam && !ongoing) {
                             Surface(shape = RoundedCornerShape(50.dp), color = EXAM_RED) {
                                 Text(
-                                    text = "📝 Examen",
+                                    text = "Examen",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
@@ -590,7 +580,7 @@ fun StylishCourseCard(course: CourseEntity, nowEpoch: Long, onClick: () -> Unit)
                             Surface(shape = RoundedCornerShape(50.dp), color = Color.Red.copy(alpha = 0.85f)) {
                                 Text(
                                     // Temps restant toujours visible sur la carte du cours en cours
-                                    text = "🔴 ${formatRemaining(course.endTimeEpoch - nowEpoch)}",
+                                    text = formatRemaining(course.endTimeEpoch - nowEpoch),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
@@ -605,11 +595,11 @@ fun StylishCourseCard(course: CourseEntity, nowEpoch: Long, onClick: () -> Unit)
                     // Salle et prof(s) chacun sur sa ligne, coupés comme la salle s'ils sont trop longs
                     val infoColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     if (truncatedLocation.isNotBlank() && truncatedLocation != "Non spécifié") {
-                        Text(text = "📍 $truncatedLocation", style = MaterialTheme.typography.bodySmall, color = infoColor, maxLines = 1)
+                        InfoLine(Icons.Outlined.MeetingRoom, truncatedLocation, infoColor)
                     }
                     if (teacher.isNotBlank()) {
                         val shortTeacher = if (teacher.length > maxLength) teacher.take(maxLength).trimEnd(',', ' ') + "..." else teacher
-                        Text(text = "👤 $shortTeacher", style = MaterialTheme.typography.bodySmall, color = infoColor, maxLines = 1)
+                        InfoLine(Icons.Outlined.Person, shortTeacher, infoColor)
                     }
                 }
             }
@@ -650,12 +640,12 @@ fun NextCourseBanner(courses: List<CourseEntity>, nowEpoch: Long, modifier: Modi
     val exam = isExam(shown)
 
     val (label, labelColor) = when {
-        current != null -> "🔴 En cours · reste ${formatRemaining(shown.endTimeEpoch - nowEpoch)}" to Color.Red
-        shown.startTimeEpoch - nowEpoch <= 12 * 3600 -> "⏳ Dans ${formatRemaining(shown.startTimeEpoch - nowEpoch)}" to MaterialTheme.colorScheme.primary
-        start.toLocalDate() == today.plusDays(1) -> "📅 Demain à ${start.format(hourFmt)}" to MaterialTheme.colorScheme.primary
-        else -> "📅 ${start.format(DateTimeFormatter.ofPattern("EEE dd/MM à HH:mm", Locale.FRANCE))}" to MaterialTheme.colorScheme.primary
+        current != null -> "En cours · reste ${formatRemaining(shown.endTimeEpoch - nowEpoch)}" to Color.Red
+        shown.startTimeEpoch - nowEpoch <= 12 * 3600 -> "Dans ${formatRemaining(shown.startTimeEpoch - nowEpoch)}" to MaterialTheme.colorScheme.primary
+        start.toLocalDate() == today.plusDays(1) -> "Demain à ${start.format(hourFmt)}" to MaterialTheme.colorScheme.primary
+        else -> "${start.format(DateTimeFormatter.ofPattern("EEE dd/MM à HH:mm", Locale.FRANCE))}" to MaterialTheme.colorScheme.primary
     }
-    val location = if (shown.location.isBlank() || shown.location == "Non spécifié") "" else " · 📍 ${shown.location}"
+    val location = if (shown.location.isBlank() || shown.location == "Non spécifié") "" else " · ${shown.location}"
 
     Surface(
         modifier = modifier.clickable { onClick(shown) },
@@ -668,12 +658,22 @@ fun NextCourseBanner(courses: List<CourseEntity>, nowEpoch: Long, modifier: Modi
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = labelColor, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(
-                (if (exam) "📝 " else "") + shown.title + location,
+                (if (exam) "Examen : " else "") + shown.title + location,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/** Ligne d'info d'une carte : petite icône (porte pour la salle, personne pour le prof) puis le texte. */
+@Composable
+private fun InfoLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text = text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1)
     }
 }

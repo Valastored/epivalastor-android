@@ -5,25 +5,26 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="8dp"
-    android:paddingTop="2dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="2dp">
+    android:orientation="horizontal">
 
-    <FrameLayout
+    <!-- Bande de couleur sur tout le bord gauche (coins arrondis comme le widget) -->
+    <ImageView
         android:id="@+id/widget_color_bar"
-        android:layout_width="4dp"
+        android:layout_width="8dp"
         android:layout_height="match_parent"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="#9C27B0" />
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bar_left"
+        android:tint="#9C27B0" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
         android:layout_weight="1"
+        android:paddingStart="10dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="4dp"
         android:orientation="vertical">
 
         <TextView
@@ -39,6 +40,7 @@
 
         <TextView
             android:id="@+id/widget_info"
+            android:drawablePadding="3dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Petite porte devant la salle dans le widget -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6,21V4a1,1 0,0 1,1 -1h10a1,1 0,0 1,1 1v17M3,21h18M14,12h0.01"
+        android:strokeWidth="2"
+        android:strokeColor="@color/widget_subtext"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

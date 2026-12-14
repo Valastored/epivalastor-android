@@ -221,8 +221,8 @@ object PlanningShare {
                 val textX = timeRect.right + 24f
                 canvas.drawText(ellipsize(c.title, coursePaint, rightLimit - textX), textX, rect.top + 56f, coursePaint)
                 val info = listOf(
-                    if (c.location.isBlank() || c.location == "Non spécifié") "" else "📍 ${c.location}",
-                    courseTeacher(c).let { if (it.isBlank()) "" else "👤 $it" }
+                    if (c.location.isBlank() || c.location == "Non spécifié") "" else "Salle ${c.location}",
+                    courseTeacher(c).let { if (it.isBlank()) "" else "Prof : $it" }
                 ).filter { it.isNotEmpty() }.joinToString("   ")
                 if (info.isNotEmpty()) {
                     canvas.drawText(ellipsize(info, infoPaint, rect.right - 24f - textX), textX, rect.top + 100f, infoPaint)

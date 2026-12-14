@@ -1,3 +1,12 @@
+import java.util.Properties
+
+// Jeton Zeus fourni avec l'app, pour choisir l'emploi du temps dès l'installation (choix du propriétaire de l'app).
+// Il est lu dans local.properties (« zeus.token=… »), qui n'est pas envoyé sur GitHub.
+val zeusToken: String = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}.getProperty("zeus.token", "")
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -9,11 +18,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.epivalastor"
+        applicationId = "com.valastor.epivalastor"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.6"
+        versionCode = 11
+        versionName = "2.9"
+        buildConfigField("String", "ZEUS_TOKEN", "\"$zeusToken\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -34,6 +44,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
@@ -63,6 +74,8 @@ dependencies {
 
     // 4. Moteur de l'application (Réseau, ICS, Coroutines)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // QR codes pour ajouter un pote (génération + scan)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.mnode.ical4j:ical4j:3.2.14")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 

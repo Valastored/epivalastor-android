@@ -53,6 +53,7 @@ object CourseNotifier {
     // = Notification.EXTRA_REQUEST_PROMOTED_ONGOING (Android 16)
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     private const val ALARM_REQUEST_CODE = 4242
+    private const val END_COURSE_REQUEST_CODE = 4243
     private const val ONGOING_CHANNEL = "ongoing_course_channel"
     private const val UPCOMING_CHANNEL = "upcoming_course_channel"
     private const val EXAM_CHANNEL = "exam_channel"
@@ -101,8 +102,9 @@ object CourseNotifier {
                 .filter { it.title !in hidden }
                 .filterNot { isHoliday(it) } // pas de rappel ni de widget pour un férié / des vacances
 
-            // 1. Cours en cours
-            val current = courses.firstOrNull { now >= it.startTimeEpoch && now < it.endTimeEpoch }
+            // 1. Cours en cours (sauf si on a appuyé sur « Cours terminé »)
+            val endedKey = prefs.getString(KEY_ENDED_COURSE, null)
+            val current = courses.firstOrNull { now >= it.startTimeEpoch && now < it.endTimeEpoch && ongoingKey(it) != endedKey }
             if (ongoingOn && current != null) showOngoing(context, nm, current, now, liveUpdateOn)
             else nm.cancel(ONGOING_NOTIF_ID)
 
@@ -198,6 +200,29 @@ object CourseNotifier {
 
     // ---------- Notification « cours en cours » ----------
 
+    const val KEY_ENDED_COURSE = "ended_course"
+    const val ACTION_END_COURSE = "com.example.epivalastor.END_COURSE"
+    const val EXTRA_COURSE_KEY = "course_key"
+
+    fun ongoingKey(course: CourseEntity) = "${course.title}|${course.startTimeEpoch}"
+
+    /** Bouton « Cours terminé » : cache la notification de ce cours jusqu'au suivant. */
+    private fun endCourseIntent(context: Context, course: CourseEntity): PendingIntent = PendingIntent.getBroadcast(
+        context, END_COURSE_REQUEST_CODE,
+        Intent(context, EndCourseReceiver::class.java)
+            .setAction(ACTION_END_COURSE)
+            .putExtra(EXTRA_COURSE_KEY, ongoingKey(course)),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    /** Appelé par le bouton : on retient le cours et on retire la notification. */
+    fun endCourse(context: Context, key: String) {
+        context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_ENDED_COURSE, key).apply()
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ONGOING_NOTIF_ID)
+        evaluateAndSchedule(context)
+    }
+
     private fun showOngoing(context: Context, nm: NotificationManager, course: CourseEntity, now: Long, liveUpdateOn: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
@@ -212,14 +237,14 @@ object CourseNotifier {
         val elapsedMinutes = ((now - course.startTimeEpoch) / 60).toInt().coerceIn(0, totalMinutes)
         val remainingMs = (course.endTimeEpoch - now) * 1000
         val endStr = Instant.ofEpochSecond(course.endTimeEpoch).atZone(PARIS).format(HOUR_FMT)
-        val text = "📍 ${course.location} · fin à $endStr"
+        val text = "${course.location} · fin à $endStr"
 
         val notification = if (liveUpdateOn && Build.VERSION.SDK_INT >= 36) {
             buildLiveUpdate(context, course, text, totalMinutes, elapsedMinutes, remainingMs)
         } else {
             NotificationCompat.Builder(context, ONGOING_CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_today)
-                .setContentTitle("🔴 En cours : ${course.title}")
+                .setContentTitle("En cours : ${course.title}")
                 .setContentText(text)
                 .setProgress(totalMinutes, elapsedMinutes, false)
                 .setOngoing(true)
@@ -227,6 +252,7 @@ object CourseNotifier {
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setContentIntent(openAppPendingIntent(context, 0))
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cours terminé", endCourseIntent(context, course))
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setWhen(course.endTimeEpoch * 1000L)
@@ -264,6 +290,12 @@ object CourseNotifier {
             .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setContentIntent(openAppPendingIntent(context, 0))
+            .addAction(
+                Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel),
+                    "Cours terminé", endCourseIntent(context, course)
+                ).build()
+            )
             // Le chronomètre décompte tout seul jusqu'à la fin du cours (affiché dans la pastille)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
@@ -289,8 +321,8 @@ object CourseNotifier {
         }
         val notification = NotificationCompat.Builder(context, EXAM_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("📝 Examen $whenStr : ${course.title}")
-            .setContentText("à ${start.format(HOUR_FMT)} · 📍 ${course.location}")
+            .setContentTitle("Examen $whenStr : ${course.title}")
+            .setContentText("à ${start.format(HOUR_FMT)} · ${course.location}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
@@ -313,8 +345,8 @@ object CourseNotifier {
 
         val notification = NotificationCompat.Builder(context, UPCOMING_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_today)
-            .setContentTitle("⏳ Bientôt : ${course.title}")
-            .setContentText("📍 ${course.location} · à $startStr (dans $minutesLeft min)")
+            .setContentTitle("Bientôt : ${course.title}")
+            .setContentText("${course.location} · à $startStr (dans $minutesLeft min)")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setOnlyAlertOnce(true)
@@ -336,9 +368,9 @@ object ChangeNotifier {
         fun d(e: Long?) = e?.let { Instant.ofEpochSecond(it).atZone(PARIS).format(DAY_FMT) } ?: "?"
         return when (change.changeType) {
             ChangeEntity.ADDED -> "🆕 ${change.title} · ${d(change.newStartEpoch)}"
-            ChangeEntity.REMOVED -> "❌ ${change.title} annulé · ${d(change.oldStartEpoch)}"
+            ChangeEntity.REMOVED -> "${change.title} annulé · ${d(change.oldStartEpoch)}"
             else -> buildString {
-                append("✏️ ${change.title}")
+                append("${change.title} modifié")
                 if (change.oldStartEpoch != change.newStartEpoch) append(" · ${d(change.oldStartEpoch)} → ${d(change.newStartEpoch)}")
                 if (change.oldLocation != change.newLocation) append(" · salle ${change.newLocation}")
             }
@@ -369,8 +401,8 @@ object ChangeNotifier {
             )
         }
 
-        val title = if (relevant.size == 1) "📅 Changement dans ton emploi du temps"
-                    else "📅 ${relevant.size} changements dans ton emploi du temps"
+        val title = if (relevant.size == 1) "Changement dans ton emploi du temps"
+                    else "${relevant.size} changements dans ton emploi du temps"
         val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
         relevant.take(6).forEach { style.addLine(describe(it)) }
         if (relevant.size > 6) style.setSummaryText("+ ${relevant.size - 6} autres")
@@ -386,6 +418,21 @@ object ChangeNotifier {
             .setContentIntent(openAppPendingIntent(context, 2, openChanges = true))
             .build()
         nm.notify(NOTIF_ID, notification)
+    }
+}
+
+/** Bouton « Cours terminé » de la notification du cours en cours. */
+class EndCourseReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val key = intent.getStringExtra(CourseNotifier.EXTRA_COURSE_KEY) ?: return
+        val pending = goAsync()
+        Thread {
+            try {
+                CourseNotifier.endCourse(context.applicationContext, key)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 }
 

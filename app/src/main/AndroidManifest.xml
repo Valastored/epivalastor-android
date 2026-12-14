@@ -47,6 +47,11 @@
             android:name=".CourseAlarmReceiver"
             android:exported="false" />
 
+        <!-- Bouton « Cours terminé » de la notification -->
+        <receiver
+            android:name=".EndCourseReceiver"
+            android:exported="false" />
+
         <!-- Partage des images de planning -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -82,8 +87,14 @@
         <!-- Emplois du temps partagés avec ValaWake -->
         <provider
             android:name=".LinksProvider"
-            android:authorities="com.example.epivalastor.links"
+            android:authorities="${applicationId}.links"
             android:exported="true" />
+        <!-- Scanner de QR code (Mes potes) : suit l'orientation du téléphone -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="screenOrientation" />
+
     </application>
 
 </manifest>

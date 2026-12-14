@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -29,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -232,6 +235,12 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
         else baseVisibleCourses.map { it.copy(colorArgb = dayColors[courseDate(it).dayOfWeek.value - 1]) }
     }
     var showFreeRooms by remember { mutableStateOf(false) }
+    var showFriends by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        FriendsStore.load(context)
+        if (FriendsStore.friends.value.isNotEmpty()) FriendsStore.refresh(context)
+    }
+    val friendsInClass = remember(FriendsStore.friends.value, FriendsStore.events.value, nowEpoch / 60) { FriendsStore.inClassCount(nowEpoch) }
 
     val pullToRefreshState = rememberPullToRefreshState()
     if (pullToRefreshState.isRefreshing) {
@@ -295,13 +304,39 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val setupContext = LocalContext.current
+                    val zeusToken = remember(links) { ZeusDirectory.savedToken(setupContext, links.map { it.url }) }
+                    var showSetupPicker by remember { mutableStateOf(false) }
                     Text("Aucun cours pour le moment.", style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { settingsPage = SettingsPage.CALENDARS },
-                        colors = ButtonDefaults.buttonColors(containerColor = buttonBgColor)
-                    ) {
-                        Text("Ajouter un lien ICS", color = buttonTextColor)
+                    if (zeusToken != null) {
+                        // Premier lancement : on choisit sa classe comme sur Zeus, sans lien ICS
+                        Button(
+                            onClick = { showSetupPicker = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = buttonBgColor)
+                        ) {
+                            Text("Choisir mon emploi du temps", color = buttonTextColor)
+                        }
+                        TextButton(onClick = { settingsPage = SettingsPage.CALENDARS }) {
+                            Text("Ou coller un lien ICS")
+                        }
+                        if (showSetupPicker) {
+                            ZeusPickerDialog(
+                                token = zeusToken,
+                                onPick = { choice ->
+                                    showSetupPicker = false
+                                    viewModel.addLink(choice.url, choice.name, buttonBgColor.toArgb())
+                                },
+                                onDismiss = { showSetupPicker = false }
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = { settingsPage = SettingsPage.CALENDARS },
+                            colors = ButtonDefaults.buttonColors(containerColor = buttonBgColor)
+                        ) {
+                            Text("Ajouter un lien ICS", color = buttonTextColor)
+                        }
                     }
                 }
             } else {
@@ -309,7 +344,7 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                     if (settings.viewMode == "week") {
                         WeekViewPager(
                             visibleCourses, buttonBgColor, nowEpoch, jumpRequest,
-                            onTitleClick = { showCalendar = true },
+                            onTitleClick = { if (settings.isEnabled(Feature.CALENDAR)) showCalendar = true },
                             onVisibleChange = { visibleAnchor = it }
                         ) { selectedCourse = it }
                     } else {
@@ -330,27 +365,36 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                     Icon(Icons.Default.Menu, contentDescription = "Menu", tint = buttonBgColor)
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(
+                    // Seulement les fonctions laissées visibles dans Réglages > Fonctions
+                    if (settings.isEnabled(Feature.FRIENDS)) DropdownMenuItem(
+                        text = { Text("Mes potes") },
+                        leadingIcon = { Icon(Icons.Default.Group, contentDescription = null) },
+                        trailingIcon = {
+                            if (friendsInClass > 0) Badge(containerColor = buttonBgColor) { Text(friendsInClass.toString()) }
+                        },
+                        onClick = { showMenu = false; showFriends = true }
+                    )
+                    if (settings.isEnabled(Feature.SEARCH)) DropdownMenuItem(
                         text = { Text("Rechercher") },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         onClick = { showMenu = false; showSearch = true }
                     )
-                    DropdownMenuItem(
+                    if (settings.isEnabled(Feature.CALENDAR)) DropdownMenuItem(
                         text = { Text("Mini-calendrier") },
                         leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
                         onClick = { showMenu = false; showCalendar = true }
                     )
-                    DropdownMenuItem(
+                    if (settings.isEnabled(Feature.FREE_ROOMS)) DropdownMenuItem(
                         text = { Text("Salles libres") },
                         leadingIcon = { Icon(Icons.Default.MeetingRoom, contentDescription = null) },
                         onClick = { showMenu = false; showFreeRooms = true }
                     )
-                    DropdownMenuItem(
+                    if (settings.isEnabled(Feature.STATS)) DropdownMenuItem(
                         text = { Text("Statistiques") },
                         leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
                         onClick = { showMenu = false; showStats = true }
                     )
-                    DropdownMenuItem(
+                    if (settings.isEnabled(Feature.SHARE)) DropdownMenuItem(
                         text = { Text(if (settings.viewMode == "week") "Image de la semaine" else "Image du jour") },
                         leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                         enabled = visibleAnchor != null && visibleCourses.isNotEmpty(),
@@ -365,6 +409,11 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                                 pendingImage = PlanningShare.dayImage(anchor, visibleCourses.filter { courseDate(it) == anchor })
                             }
                         }
+                    )
+                    if (Feature.entries.none { settings.isEnabled(it) }) DropdownMenuItem(
+                        text = { Text("Tout est caché") },
+                        leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                        onClick = { showMenu = false; settingsPage = SettingsPage.FEATURES }
                     )
                 }
             }
@@ -434,6 +483,16 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
 
         if (showFreeRooms) {
             FreeRoomsScreen(accentColor = buttonBgColor, onClose = { showFreeRooms = false })
+        }
+
+        if (showFriends) {
+            FriendsScreen(
+                myCourses = baseVisibleCourses,
+                myLinks = links,
+                accentColor = buttonBgColor,
+                nowEpoch = nowEpoch,
+                onClose = { showFriends = false }
+            )
         }
 
         // Écran de réglages plein écran, par-dessus le planning

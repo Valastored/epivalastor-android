@@ -60,7 +60,7 @@ class NextCourseWidget : AppWidgetProvider() {
             val label: String,
             val title: String,
             val info: String,           // version complète (grand widget)
-            val location: String,       // « 📍 salle » ou ""
+            val location: String,       // salle ou ""
             val ongoing: Boolean,
             val targetEpoch: Long?,     // fin du cours en cours, ou début du prochain
             val secondsLeft: Long?,     // secondes jusqu'à targetEpoch
@@ -91,17 +91,17 @@ class NextCourseWidget : AppWidgetProvider() {
 
             val exam = isExam(shown)
             val color = if (exam) 0xFFD32F2F.toInt() else DayColors.displayColor(context, shown)
-            val location = if (shown.location.isBlank() || shown.location == "Non spécifié") "" else "📍 ${shown.location}"
+            val location = if (shown.location.isBlank() || shown.location == "Non spécifié") "" else shown.location
             val today = LocalDate.now(PARIS_ZONE)
             val shownDate = courseDate(shown)
             val after = courses.firstOrNull { it.startTimeEpoch > shown.startTimeEpoch && courseDate(it) == shownDate }
             val next = after?.let { "Puis : ${it.title} à ${hhmm(it.startTimeEpoch)}" }
-            val title = (if (exam) "📝 " else "") + shown.title
+            val title = shown.title
 
             return if (current != null) {
                 Content(
                     color = color,
-                    label = if (exam) "🔴 EXAMEN EN COURS" else "🔴 EN COURS",
+                    label = if (exam) "EXAMEN EN COURS" else "EN COURS",
                     title = title,
                     info = listOf(location, "fin à ${hhmm(shown.endTimeEpoch)}").filter { it.isNotEmpty() }.joinToString(" · "),
                     location = location,
@@ -119,7 +119,7 @@ class NextCourseWidget : AppWidgetProvider() {
                 }
                 Content(
                     color = color,
-                    label = if (exam) "📝 EXAMEN" else "PROCHAIN COURS",
+                    label = if (exam) "EXAMEN" else "PROCHAIN COURS",
                     title = title,
                     info = listOf(dayWord.replaceFirstChar { it.uppercase() }, "${hhmm(shown.startTimeEpoch)} – ${hhmm(shown.endTimeEpoch)}", location)
                         .filter { it.isNotEmpty() }.joinToString(" · "),
@@ -143,7 +143,7 @@ class NextCourseWidget : AppWidgetProvider() {
         private fun buildViews(context: Context, size: Size, c: Content): RemoteViews {
             val views = RemoteViews(context.packageName, size.layout)
             views.setOnClickPendingIntent(R.id.widget_root, openAppPendingIntent(context, 3))
-            views.setInt(R.id.widget_color_bar, "setBackgroundColor", c.color)
+            views.setInt(R.id.widget_color_bar, "setColorFilter", c.color)
             views.setTextViewText(R.id.widget_title, c.title)
 
             // ---- Grand widget : tout le détail, compte à rebours jusqu'à 12 h avant ----
@@ -203,12 +203,15 @@ class NextCourseWidget : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_countdown_prefix, View.VISIBLE)
                     val info = c.location.ifEmpty { if (c.ongoing) "En cours" else "Prochain cours" }
                     views.setTextViewText(R.id.widget_info, info)
+                    // Icône porte devant la salle
+                    views.setTextViewCompoundDrawablesRelative(R.id.widget_info, if (c.location.isNotEmpty()) R.drawable.ic_widget_door else 0, 0, 0, 0)
                     views.setViewVisibility(R.id.widget_info, View.VISIBLE)
                 }
                 Size.SMALL -> {
                     views.setTextViewText(R.id.widget_countdown_prefix, "$prefix ")
                     views.setViewVisibility(R.id.widget_countdown_prefix, View.VISIBLE)
                     views.setTextViewText(R.id.widget_info, c.location)
+                    views.setTextViewCompoundDrawablesRelative(R.id.widget_info, if (c.location.isNotEmpty()) R.drawable.ic_widget_door else 0, 0, 0, 0)
                     views.setInt(R.id.widget_info, "setMaxLines", 2)
                     views.setViewVisibility(R.id.widget_info, if (c.location.isEmpty()) View.GONE else View.VISIBLE)
                 }

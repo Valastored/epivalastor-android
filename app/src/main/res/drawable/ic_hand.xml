@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main ouverte de l'easter egg « 67 » -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#F4C29A"
+        android:pathData="M30,110 C18,100 14,86 14,72 L14,52 C14,45 23,44 25,51 L27,63 L27,22 C27,15 37,15 37,22 L37,58 L38,14 C38,7 48,7 48,14 L48,58 L50,18 C50,11 60,11 60,18 L60,60 L62,28 C62,21 72,21 72,28 L72,76 C72,96 62,110 48,112 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#B9774A"
+        android:strokeLineJoin="round" />
+</vector>

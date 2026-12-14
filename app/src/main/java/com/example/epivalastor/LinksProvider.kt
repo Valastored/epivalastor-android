@@ -10,8 +10,8 @@ import android.net.Uri
 /**
  * Partage la liste des emplois du temps avec ValaWake (et seulement lui) :
  * ValaWake règle ses réveils sur les mêmes agendas qu'EpiValastor.
- * content://com.example.epivalastor.links/links  → colonnes name, url, enabled
- * content://com.example.epivalastor.links/hidden → colonne title (matières masquées)
+ * content://com.valastor.epivalastor.links/links  → colonnes name, url, enabled
+ * content://com.valastor.epivalastor.links/hidden → colonne title (matières masquées)
  */
 class LinksProvider : ContentProvider() {
     override fun onCreate(): Boolean = true

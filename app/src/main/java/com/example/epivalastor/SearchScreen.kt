@@ -101,7 +101,7 @@ fun SearchScreen(
                 SearchField.entries.forEach { f ->
                     FilterChip(selected = field == f, onClick = { field = f }, label = { Text(f.label) })
                 }
-                FilterChip(selected = examsOnly, onClick = { examsOnly = !examsOnly }, label = { Text("📝 Examens") })
+                FilterChip(selected = examsOnly, onClick = { examsOnly = !examsOnly }, label = { Text("Examens") })
                 FilterChip(selected = includePast, onClick = { includePast = !includePast }, label = { Text("Cours passés") })
             }
 

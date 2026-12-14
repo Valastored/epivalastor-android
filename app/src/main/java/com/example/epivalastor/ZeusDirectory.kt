@@ -96,7 +96,8 @@ object ZeusDirectory {
             prefs.edit().putString(PREFS_TOKEN, fromLinks).apply()
             return fromLinks
         }
-        return prefs.getString(PREFS_TOKEN, null)
+        // Sinon le jeton fourni avec l'app (local.properties au moment de la compilation)
+        return prefs.getString(PREFS_TOKEN, null) ?: BuildConfig.ZEUS_TOKEN.ifBlank { null }
     }
 
     fun saveToken(context: Context, token: String) {
