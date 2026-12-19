@@ -14,7 +14,7 @@
 
 ## ⬇️ Télécharger
 
-**[📥 EpiValastor.apk](https://github.com/Valastored/epivalastor-android/raw/main/download/EpiValastor.apk)** — Android 8.0 ou plus récent · version **2.6**
+**[📥 EpiValastor.apk](https://github.com/Valastored/epivalastor-android/raw/main/download/EpiValastor.apk)** — Android 8.0 ou plus récent · version **2.10**
 
 Ouvre ce lien **depuis ton téléphone** : le téléchargement démarre directement.
 
@@ -28,9 +28,11 @@ Ouvre ce lien **depuis ton téléphone** : le téléchargement démarre directem
    Si **Google Play Protect** affiche un avertissement (« application inconnue »), choisis **Plus de détails › Installer quand même** :
    l'app n'est simplement pas publiée sur le Play Store.
 4. Ouvre **EpiValastor** et **autorise les notifications**.
-5. ⚙️ **Réglages › Agendas** : colle ton lien ICS, donne un nom et une couleur, puis **Ajouter le lien**.
+5. Au premier lancement, colle **n'importe quel lien ICS de Zeus** (celui d'une salle, d'un prof ou d'une classe, peu importe) puis touche **Continuer** : la liste de Zeus s'ouvre et tu choisis ton emploi du temps.
+   Pour un agenda qui ne vient pas de Zeus : **Autre agenda (pas Zeus)**, puis colle son lien ICS dans les réglages.
 
-**Mise à jour** : télécharge le nouvel APK et installe-le par-dessus — tes agendas et réglages sont conservés.
+**Mise à jour** : télécharge le nouvel APK et installe-le par-dessus, tes agendas et réglages sont conservés.
+Depuis la 2.9, l'app s'appelle `com.valastor.epivalastor` : si tu avais une version 2.6 ou plus ancienne, la nouvelle s'installe à côté. Choisis à nouveau ton emploi du temps, puis désinstalle l'ancienne.
 
 ### 🔗 Où trouver ton lien ICS ?
 
@@ -41,7 +43,7 @@ Sur **[Zeus](https://zeus.ionis-it.com)** (EPITA / IONIS) :
 3. Sélectionne tes groupes **un par un** (ta promo, ton groupe de TP, tes options…).
 4. Copie le lien généré (`https://zeus.ionis-it.com/api/group/…/ics/…`) et colle-le dans l'app.
 
-Une fois ce premier lien ajouté, les agendas suivants se choisissent directement dans l'app, comme sur Zeus (onglets Classes / Profs / Salles, ouvert sur ING1 PARIS).
+Un seul lien suffit : l'app y lit ton jeton Zeus, et ensuite tous les agendas se choisissent directement dans l'app, comme sur Zeus (onglets Classes / Profs / Salles, ouvert sur ING1 PARIS). Ça marche aussi pour Mes potes et les salles libres.
 
 Astuce : ajoute `?startDate=2026-08-15` à la fin du lien pour récupérer aussi les cours déjà passés.
 Tu peux ajouter **plusieurs liens** dans l'app (un par groupe ou par agenda), chacun avec sa couleur.

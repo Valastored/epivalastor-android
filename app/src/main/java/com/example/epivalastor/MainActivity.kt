@@ -305,8 +305,10 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val setupContext = LocalContext.current
-                    val zeusToken = remember(links) { ZeusDirectory.savedToken(setupContext, links.map { it.url }) }
+                    var tokenVersion by remember { mutableIntStateOf(0) }
+                    val zeusToken = remember(links, tokenVersion) { ZeusDirectory.savedToken(setupContext, links.map { it.url }) }
                     var showSetupPicker by remember { mutableStateOf(false) }
+                    var pastedLink by remember { mutableStateOf("") }
                     Text("Aucun cours pour le moment.", style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(12.dp))
                     if (zeusToken != null) {
@@ -331,11 +333,54 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, settings: AppSettings, uiAction
                             )
                         }
                     } else {
-                        Button(
-                            onClick = { settingsPage = SettingsPage.CALENDARS },
-                            colors = ButtonDefaults.buttonColors(containerColor = buttonBgColor)
+                        // Pas encore de jeton Zeus : n'importe quel lien ICS Zeus suffit pour le récupérer,
+                        // ensuite on choisit sa classe dans la liste
+                        val pastedToken = ZeusDirectory.tokenFrom(listOf(pastedLink.trim()))
+                        Column(
+                            modifier = Modifier.padding(horizontal = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Ajouter un lien ICS", color = buttonTextColor)
+                            Text(
+                                "Pour commencer, colle n'importe quel lien ICS de Zeus : celui d'une salle, d'un prof ou d'une classe. " +
+                                    "Ensuite tu pourras choisir ton emploi du temps dans la liste.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "Sur zeus.ionis-it.com : ouvre un planning, puis « Générer un lien ICS ».",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = pastedLink,
+                                onValueChange = { pastedLink = it },
+                                label = { Text("Lien ICS Zeus") },
+                                singleLine = true,
+                                isError = pastedLink.isNotBlank() && pastedToken == null,
+                                supportingText = {
+                                    if (pastedLink.isNotBlank() && pastedToken == null) Text("Ce n'est pas un lien ICS de Zeus")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    pastedToken?.let {
+                                        ZeusDirectory.saveToken(setupContext, it)
+                                        tokenVersion++
+                                        showSetupPicker = true
+                                    }
+                                },
+                                enabled = pastedToken != null,
+                                colors = ButtonDefaults.buttonColors(containerColor = buttonBgColor)
+                            ) {
+                                Text("Continuer", color = buttonTextColor)
+                            }
+                            TextButton(onClick = { settingsPage = SettingsPage.CALENDARS }) {
+                                Text("Autre agenda (pas Zeus)")
+                            }
                         }
                     }
                 }

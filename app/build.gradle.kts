@@ -21,8 +21,8 @@ android {
         applicationId = "com.valastor.epivalastor"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.9"
+        versionCode = 12
+        versionName = "2.10"
         buildConfigField("String", "ZEUS_TOKEN", "\"$zeusToken\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
